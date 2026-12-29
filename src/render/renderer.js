@@ -172,22 +172,41 @@ function drawBeacon(ctx, beacon) {
 }
 
 function drawPrism(ctx, prism, isSelected) {
+  const isPos = (prism.polarity ?? "positive") === "positive";
+  const polarityColor = isPos ? "#ffbe55" : "#57e2ff";
+  const isLit = prism.state === "lit";
+
   ctx.save();
   ctx.translate(prism.x, prism.y);
 
-  // Brass gimbal ring
-  ctx.strokeStyle = isSelected ? "#ffbe55" : "#a37c3b";
+  // Active glow when lit by beacon beam
+  if (isLit) {
+    const aura = ctx.createRadialGradient(0, 0, prism.radius * 0.3, 0, 0, prism.radius + 20);
+    aura.addColorStop(0, isPos ? "rgba(255, 190, 85, 0.38)" : "rgba(87, 226, 255, 0.38)");
+    aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, prism.radius + 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Brass gimbal ring (highlighted when selected)
+  ctx.strokeStyle = isSelected ? "#ffffff" : polarityColor;
+  ctx.globalAlpha = isSelected ? 0.95 : isLit ? 0.85 : 0.45;
   ctx.lineWidth = isSelected ? 3 : 2;
   ctx.beginPath();
   ctx.arc(0, 0, prism.radius + 7, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.globalAlpha = 1;
 
   ctx.rotate(prism.angle);
 
   // Stepped Fresnel glass rings
-  ctx.fillStyle = "rgba(87, 226, 255, 0.16)";
-  ctx.strokeStyle = "rgba(195, 242, 255, 0.7)";
-  ctx.lineWidth = 1.5;
+  ctx.fillStyle = isPos
+    ? isLit ? "rgba(255, 190, 85, 0.28)" : "rgba(255, 190, 85, 0.1)"
+    : isLit ? "rgba(87, 226, 255, 0.28)" : "rgba(87, 226, 255, 0.1)";
+  ctx.strokeStyle = polarityColor;
+  ctx.lineWidth = isLit ? 2.2 : 1.5;
   ctx.beginPath();
   ctx.arc(0, 0, prism.radius, 0, Math.PI * 2);
   ctx.fill();
@@ -198,14 +217,14 @@ function drawPrism(ctx, prism, isSelected) {
   ctx.stroke();
 
   // Exit direction pointer
-  ctx.strokeStyle = "#ffbe55";
+  ctx.strokeStyle = polarityColor;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(-6, 0);
+  ctx.moveTo(8, 0);
   ctx.lineTo(prism.radius + 14, 0);
   ctx.stroke();
 
-  ctx.fillStyle = "#ffbe55";
+  ctx.fillStyle = polarityColor;
   ctx.beginPath();
   ctx.moveTo(prism.radius + 20, 0);
   ctx.lineTo(prism.radius + 10, -6);
@@ -213,6 +232,21 @@ function drawPrism(ctx, prism, isSelected) {
   ctx.closePath();
   ctx.fill();
 
+  ctx.restore();
+
+  // Upright polarity badge & block state label
+  ctx.save();
+  ctx.translate(prism.x, prism.y);
+  ctx.fillStyle = "#ecf4f8";
+  ctx.font = "700 18px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(isPos ? "+" : "−", 0, 1);
+
+  const stateText = isSelected ? `${prism.state.toUpperCase()} · SEL` : prism.state.toUpperCase();
+  ctx.font = "600 10px system-ui, sans-serif";
+  ctx.fillStyle = isLit ? polarityColor : "#93afc4";
+  ctx.fillText(stateText, 0, prism.radius + 19);
   ctx.restore();
 }
 
