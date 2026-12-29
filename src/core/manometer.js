@@ -120,10 +120,19 @@ export function updateLinkedTanks(tanks, manometers, dt) {
     const targetFill =
       tank.label === "OIL"
         ? Math.max(0.15, 0.85 - ratio * 0.45) // fuel drains as pressure rises
-        : ratio; // AIR / RES tanks fill with manometer pressure
+        : ratio; // AIR / AUX / RES tanks fill with manometer pressure
 
     const rate = 2.4 * dt;
     tank.fill += (targetFill - tank.fill) * Math.min(1, rate);
-    tank.state = primary.state;
+
+    // Tank safety relief vent: prevent pressure blowouts in linked tanks
+    if (tank.fill > 0.92) {
+      tank.fill = 0.92;
+      tank.reliefActive = true;
+    } else {
+      tank.reliefActive = false;
+    }
+
+    tank.state = primary.state === "burst" ? "warning" : primary.state;
   }
 }

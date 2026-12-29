@@ -82,6 +82,9 @@ export class GameEngine {
       }
     }
     this.state.polarityLinks = bridges;
+    this.state.stableBridgeCount = bridges.filter((b) => b.stable).length;
+    this.state.allBridgesConnected =
+      bridges.length > 0 && this.state.stableBridgeCount === bridges.length;
 
     this.updateReadouts();
 
@@ -127,7 +130,8 @@ export class GameEngine {
     const primary = this.state.level.manometers[0];
     if (primary && this.ui.pressureReadout) {
       const pct = Math.round((primary.pressure / primary.criticalMax) * 100);
-      this.ui.pressureReadout.textContent = `P: ${pct}%`;
+      const bridges = this.state.stableBridgeCount ?? 0;
+      this.ui.pressureReadout.textContent = bridges > 0 ? `P: ${pct}% · B:${bridges}` : `P: ${pct}%`;
     }
     if (this.ui.prismReadout) {
       this.ui.prismReadout.textContent = `Prism: ${this.state.selectedPrismId ?? "none"}`;
