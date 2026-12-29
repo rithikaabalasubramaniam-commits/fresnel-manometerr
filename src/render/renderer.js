@@ -219,6 +219,8 @@ function drawPrism(ctx, prism, isSelected) {
 function drawManometer(ctx, m) {
   ctx.save();
   ctx.translate(m.x, m.y);
+
+  // Receiver lens
   ctx.fillStyle = m.lit ? "rgba(91, 228, 155, 0.28)" : "rgba(255, 255, 255, 0.08)";
   ctx.strokeStyle =
     m.state === "burst" ? "#ff6b6b" : m.state === "balanced" ? "#5be49b" : "#e0b462";
@@ -234,37 +236,103 @@ function drawManometer(ctx, m) {
   ctx.textBaseline = "middle";
   ctx.fillText(m.label, 0, 0);
 
-  // Side pressure column tube
-  const tubeX = 40;
-  const tubeY = -58;
-  const tubeW = 18;
-  const tubeH = 116;
-  const maxScale = m.criticalMax;
+  // U-tube geometry (two connected vertical columns + curved bottom bend)
+  const colW = 16;
+  const colH = 104;
+  const gap = 22;
+  const leftX = 38;
+  const rightX = leftX + colW + gap;
+  const topY = -58;
+  const bottomY = topY + colH;
+  const bendCenterX = leftX + colW + gap / 2;
+  const outerR = colW + gap / 2;
+  const innerR = gap / 2;
 
-  ctx.fillStyle = "rgba(8, 22, 33, 0.9)";
-  ctx.strokeStyle = "rgba(224, 180, 98, 0.72)";
-  ctx.lineWidth = 2;
-  ctx.fillRect(tubeX, tubeY, tubeW, tubeH);
-  ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
-
-  // Target green band
-  const bandTop = tubeY + tubeH * (1 - m.targetMax / maxScale);
-  const bandBottom = tubeY + tubeH * (1 - m.targetMin / maxScale);
-  ctx.fillStyle = "rgba(91, 228, 155, 0.3)";
-  ctx.fillRect(tubeX + 1, bandTop, tubeW - 2, bandBottom - bandTop);
-
-  // Pressure fluid fill
-  const ratio = Math.min(1, m.pressure / maxScale);
-  const fillH = tubeH * ratio;
-  ctx.fillStyle =
+  const fluidColor =
     m.state === "burst" ? "#ff6b6b" : m.state === "balanced" ? "#5be49b" : "#ffbe55";
-  ctx.fillRect(tubeX + 3, tubeY + tubeH - fillH, tubeW - 6, fillH);
 
-  // Lock progress bar
+  const leftLevel = m.leftLevel ?? 0.5;
+  const rightLevel = m.rightLevel ?? 0.5;
+  const leftFillY = topY + colH * (1 - leftLevel);
+  const rightFillY = topY + colH * (1 - rightLevel);
+
+  // Dark glass interior
+  ctx.fillStyle = "rgba(8, 22, 33, 0.92)";
+  ctx.beginPath();
+  ctx.moveTo(leftX, topY);
+  ctx.lineTo(leftX, bottomY);
+  ctx.arc(bendCenterX, bottomY, outerR, Math.PI, 0, true);
+  ctx.lineTo(rightX + colW, topY);
+  ctx.lineTo(rightX, topY);
+  ctx.lineTo(rightX, bottomY);
+  ctx.arc(bendCenterX, bottomY, innerR, 0, Math.PI, false);
+  ctx.lineTo(leftX + colW, topY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Continuous fluid inside both columns and bottom U-bend
+  ctx.fillStyle = fluidColor;
+  ctx.beginPath();
+  ctx.moveTo(leftX + 2, leftFillY);
+  ctx.lineTo(leftX + 2, bottomY);
+  ctx.arc(bendCenterX, bottomY, outerR - 2, Math.PI, 0, true);
+  ctx.lineTo(rightX + colW - 2, rightFillY);
+  ctx.lineTo(rightX + 2, rightFillY);
+  ctx.lineTo(rightX + 2, bottomY);
+  ctx.arc(bendCenterX, bottomY, innerR + 2, 0, Math.PI, false);
+  ctx.lineTo(leftX + colW - 2, leftFillY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Target green pressure band on right column
+  const maxScale = m.criticalMax;
+  const bandMinLvl = 0.5 + (m.targetMin / maxScale) * 0.42;
+  const bandMaxLvl = 0.5 + (m.targetMax / maxScale) * 0.42;
+  const bandTop = topY + colH * (1 - bandMaxLvl);
+  const bandBottom = topY + colH * (1 - bandMinLvl);
+  ctx.fillStyle = "rgba(91, 228, 155, 0.32)";
+  ctx.strokeStyle = "#5be49b";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(rightX, bandTop, colW, bandBottom - bandTop);
+  ctx.strokeRect(rightX, bandTop, colW, bandBottom - bandTop);
+
+  // Glass brass outline
+  ctx.strokeStyle = "rgba(224, 180, 98, 0.78)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(leftX, topY);
+  ctx.lineTo(leftX, bottomY);
+  ctx.arc(bendCenterX, bottomY, outerR, Math.PI, 0, true);
+  ctx.lineTo(rightX + colW, topY);
+  ctx.moveTo(leftX + colW, topY);
+  ctx.lineTo(leftX + colW, bottomY);
+  ctx.arc(bendCenterX, bottomY, innerR, Math.PI, 0, true);
+  ctx.lineTo(rightX, topY);
+  ctx.stroke();
+
+  // Subtle brass scale ticks between columns
+  ctx.strokeStyle = "rgba(224, 180, 98, 0.45)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i += 1) {
+    const ty = topY + (colH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(leftX + colW + 4, ty);
+    ctx.lineTo(rightX - 4, ty);
+    ctx.stroke();
+  }
+
+  // Pressure % readout & lock progress bar
+  const barW = colW * 2 + gap;
+  const barY = bottomY + outerR + 8;
   ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-  ctx.fillRect(tubeX, tubeY + tubeH + 8, tubeW, 5);
+  ctx.fillRect(leftX, barY, barW, 5);
   ctx.fillStyle = "#5be49b";
-  ctx.fillRect(tubeX, tubeY + tubeH + 8, tubeW * m.lockProgress, 5);
+  ctx.fillRect(leftX, barY, barW * m.lockProgress, 5);
+
+  const pct = Math.round((m.pressure / m.criticalMax) * 100);
+  ctx.fillStyle = "#ecf4f8";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.fillText(`ΔP ${pct}%`, bendCenterX, barY + 15);
 
   ctx.restore();
 }
