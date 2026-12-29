@@ -105,3 +105,34 @@ export function traceBeaconBeam(beacon, prisms, manometers, width, height) {
 
   return { segments, absorbedById };
 }
+
+/**
+ * Identifies pairs of opposite-polarity prism blocks within coupling range
+ * and returns their connection links.
+ */
+export function findPolarityMatches(prisms, maxDistance = 240) {
+  const links = [];
+  for (const p of prisms) {
+    p.matched = false;
+  }
+
+  for (let i = 0; i < prisms.length; i += 1) {
+    for (let j = i + 1; j < prisms.length; j += 1) {
+      const a = prisms[i];
+      const b = prisms[j];
+      const polA = a.polarity ?? "positive";
+      const polB = b.polarity ?? "positive";
+      if (polA === polB) continue;
+
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      if (dist <= maxDistance) {
+        a.matched = true;
+        b.matched = true;
+        const key = a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`;
+        links.push({ key, a, b, dist });
+      }
+    }
+  }
+
+  return links;
+}

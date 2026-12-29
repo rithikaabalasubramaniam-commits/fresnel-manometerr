@@ -1,4 +1,4 @@
-import { traceBeaconBeam } from "./optics.js";
+import { findPolarityMatches, traceBeaconBeam } from "./optics.js";
 import { updateManometers } from "./manometer.js";
 import { cloneLevel, LEVELS } from "../levels/levels.js";
 import { renderScene } from "../render/renderer.js";
@@ -13,6 +13,8 @@ export class GameEngine {
       level: cloneLevel(LEVELS[0]),
       selectedPrismId: LEVELS[0].prisms[0]?.id ?? null,
       beamSegments: [],
+      polarityLinks: [],
+      bridgeProgress: new Map(),
       status: "menu",
     };
     this.lastTime = 0;
@@ -49,6 +51,21 @@ export class GameEngine {
       this.canvas.height
     );
     this.state.beamSegments = segments;
+    const rawLinks = findPolarityMatches(level.prisms);
+    const activeKeys = new Set();
+    const bridges = rawLinks.map((link) => {
+      activeKeys.add(link.key);
+      const prev = this.state.bridgeProgress.get(link.key) ?? 0;
+      const next = Math.min(1, prev + dt / 1.2);
+      this.state.bridgeProgress.set(link.key, next);
+      return { ...link, progress: next, stable: next >= 1 };
+    });
+    for (const key of this.state.bridgeProgress.keys()) {
+      if (!activeKeys.has(key)) {
+        this.state.bridgeProgress.delete(key);
+      }
+    }
+    this.state.polarityLinks = bridges;
 
     this.updateReadouts();
 
@@ -201,6 +218,8 @@ export class GameEngine {
     const base = LEVELS[this.levelIndex];
     this.state.level = cloneLevel(base);
     this.state.selectedPrismId = base.prisms[0]?.id ?? null;
+    this.state.bridgeProgress = new Map();
+    this.state.polarityLinks = [];
     this.state.status = "playing";
     this.syncUI();
   }

@@ -10,6 +10,7 @@ export function renderScene(ctx, state, width, height) {
   drawGrid(ctx, width, height);
   drawPipes(ctx, state.level);
   drawTanks(ctx, state.level.tanks ?? []);
+  drawPolarityLinks(ctx, state.polarityLinks ?? []);
   drawBeams(ctx, state.beamSegments);
   drawBeacon(ctx, state.level.beacon);
 
@@ -425,6 +426,73 @@ function drawTanks(ctx, tanks) {
     ctx.textBaseline = "middle";
     ctx.fillText(tank.label, tank.x, tank.y);
 
+    ctx.restore();
+  }
+}
+
+function drawPolarityLinks(ctx, links) {
+  for (const { a, b, progress = 1, stable = false } of links) {
+    const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+    grad.addColorStop(0, a.polarity === "positive" ? "#ffbe55" : "#57e2ff");
+    grad.addColorStop(0.5, "#5be49b");
+    grad.addColorStop(1, b.polarity === "positive" ? "#ffbe55" : "#57e2ff");
+
+    ctx.save();
+    if (stable) {
+      // Solid glowing stable bridge beam
+      ctx.strokeStyle = "#5be49b";
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Connector anchor nodes
+      ctx.fillStyle = "#5be49b";
+      for (const pt of [a, b]) {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Midpoint bridge status badge
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const label = stable ? "STABLE BRIDGE" : `LINKING ${Math.round(progress * 100)}%`;
+    const badgeW = stable ? 96 : 86;
+
+    ctx.fillStyle = "rgba(8, 22, 33, 0.94)";
+    ctx.strokeStyle = stable ? "#5be49b" : "#e0b462";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(mx - badgeW / 2, my - 10, badgeW, 20, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = stable ? "#5be49b" : "#ffbe55";
+    ctx.font = "700 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, mx, my);
     ctx.restore();
   }
 }
