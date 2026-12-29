@@ -26,7 +26,9 @@ export function renderScene(ctx, state, width, height) {
     drawManometer(ctx, m);
   }
 
-  drawSeaFog(ctx, width, height, time, beaconState);
+  if (state.level.fogEnabled !== false) {
+    drawSeaFog(ctx, width, height, time, beaconState);
+  }
 }
 
 function drawCoastalBackground(ctx, width, height) {
