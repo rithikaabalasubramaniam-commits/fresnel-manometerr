@@ -5,14 +5,18 @@ const STARS = [
 ];
 
 export function renderScene(ctx, state, width, height) {
+  const time = performance.now() / 1000;
+  const beaconState = state.beaconState ?? "STANDBY";
+
   ctx.clearRect(0, 0, width, height);
   drawCoastalBackground(ctx, width, height);
   drawGrid(ctx, width, height);
+  drawRefractionBands(ctx, width, height, time, beaconState);
   drawPipes(ctx, state.level);
   drawTanks(ctx, state.level.tanks ?? []);
   drawPolarityLinks(ctx, state.polarityLinks ?? []);
   drawBeams(ctx, state.beamSegments);
-  drawBeacon(ctx, state.level.beacon, state.beaconState ?? "STANDBY");
+  drawBeacon(ctx, state.level.beacon, beaconState);
 
   for (const prism of state.level.prisms) {
     drawPrism(ctx, prism, prism.id === state.selectedPrismId);
@@ -21,6 +25,8 @@ export function renderScene(ctx, state, width, height) {
   for (const m of state.level.manometers) {
     drawManometer(ctx, m);
   }
+
+  drawSeaFog(ctx, width, height, time, beaconState);
 }
 
 function drawCoastalBackground(ctx, width, height) {
@@ -584,4 +590,83 @@ function drawPolarityLinks(ctx, links) {
     ctx.fillText(label, mx, my);
     ctx.restore();
   }
+}
+
+function drawRefractionBands(ctx, width, height, time, beaconState) {
+  const boost = beaconState === "IGNITED" ? 1.5 : beaconState === "STABLE" ? 1.25 : 0.85;
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+
+  const bands = [
+    { offset: 0.22, color: "rgba(87, 226, 255, 0.055)", w: 90, speed: 18 },
+    { offset: 0.52, color: "rgba(255, 190, 85, 0.045)", w: 120, speed: -14 },
+    { offset: 0.78, color: "rgba(91, 228, 155, 0.04)", w: 80, speed: 11 },
+  ];
+
+  for (const b of bands) {
+    const cx = ((width * b.offset + time * b.speed) % (width + 260) + (width + 260)) % (width + 260) - 130;
+    const grad = ctx.createLinearGradient(cx - b.w, 0, cx + b.w, height);
+    grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+    grad.addColorStop(0.5, b.color);
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+    ctx.fillStyle = grad;
+    ctx.globalAlpha = Math.min(1, boost);
+    ctx.beginPath();
+    ctx.moveTo(cx - b.w, 0);
+    ctx.lineTo(cx + b.w, 0);
+    ctx.lineTo(cx + b.w - 140, height);
+    ctx.lineTo(cx - b.w - 140, height);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawSeaFog(ctx, width, height, time, beaconState) {
+  // Fog thins out when the beacon stabilizes or ignites
+  const density =
+    beaconState === "IGNITED"
+      ? 0.22
+      : beaconState === "STABLE"
+        ? 0.36
+        : beaconState === "WARNING"
+          ? 0.62
+          : 0.5;
+
+  ctx.save();
+  // Horizon sea fog veil
+  const haze = ctx.createLinearGradient(0, height * 0.45, 0, height);
+  haze.addColorStop(0, "rgba(180, 214, 232, 0)");
+  haze.addColorStop(0.55, `rgba(162, 200, 220, ${0.1 * density})`);
+  haze.addColorStop(1, `rgba(130, 172, 198, ${0.24 * density})`);
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, height * 0.45, width, height * 0.55);
+
+  // Drifting fog obstacle banks
+  const banks = [
+    { baseX: 180, y: 155, rx: 145, ry: 42, speed: 14 },
+    { baseX: 540, y: 310, rx: 175, ry: 48, speed: -11 },
+    { baseX: 740, y: 425, rx: 190, ry: 52, speed: 9 },
+    { baseX: 310, y: 465, rx: 165, ry: 44, speed: -8 },
+  ];
+
+  for (const bank of banks) {
+    const x =
+      ((bank.baseX + time * bank.speed) % (width + bank.rx * 2) + (width + bank.rx * 2)) %
+        (width + bank.rx * 2) -
+      bank.rx;
+    const grad = ctx.createRadialGradient(x, bank.y, 12, x, bank.y, bank.rx);
+    grad.addColorStop(0, `rgba(188, 220, 236, ${0.22 * density})`);
+    grad.addColorStop(0.6, `rgba(148, 188, 210, ${0.1 * density})`);
+    grad.addColorStop(1, "rgba(148, 188, 210, 0)");
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(x, bank.y, bank.rx, bank.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
 }
