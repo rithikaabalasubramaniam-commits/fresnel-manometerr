@@ -8,6 +8,8 @@ export function renderScene(ctx, state, width, height) {
   ctx.clearRect(0, 0, width, height);
   drawCoastalBackground(ctx, width, height);
   drawGrid(ctx, width, height);
+  drawPipes(ctx, state.level);
+  drawTanks(ctx, state.level.tanks ?? []);
   drawBeams(ctx, state.beamSegments);
   drawBeacon(ctx, state.level.beacon);
 
@@ -265,4 +267,62 @@ function drawManometer(ctx, m) {
   ctx.fillRect(tubeX, tubeY + tubeH + 8, tubeW * m.lockProgress, 5);
 
   ctx.restore();
+}
+
+function drawPipes(ctx, level) {
+  const tanks = level.tanks ?? [];
+  const primaryManometer = level.manometers[0];
+  ctx.save();
+  ctx.strokeStyle = "rgba(184, 146, 78, 0.38)";
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  for (const tank of tanks) {
+    const target = tank.label === "OIL" ? level.beacon : primaryManometer;
+    if (!target) continue;
+    ctx.beginPath();
+    ctx.moveTo(tank.x, tank.y - tank.h / 2);
+    ctx.lineTo(tank.x, target.y);
+    ctx.lineTo(target.x, target.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTanks(ctx, tanks) {
+  for (const tank of tanks) {
+    const left = tank.x - tank.w / 2;
+    const top = tank.y - tank.h / 2;
+
+    ctx.save();
+    // Brass tank body
+    ctx.fillStyle = "rgba(9, 23, 35, 0.9)";
+    ctx.strokeStyle = "rgba(224, 180, 98, 0.72)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(left, top, tank.w, tank.h, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner fluid fill
+    const pad = 6;
+    const innerH = tank.h - pad * 2;
+    const fillH = innerH * Math.max(0, Math.min(1, tank.fill));
+    ctx.fillStyle = tank.color;
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.roundRect(left + pad, top + pad + (innerH - fillH), tank.w - pad * 2, fillH, 5);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Label
+    ctx.fillStyle = "#ecf4f8";
+    ctx.font = "700 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(tank.label, tank.x, tank.y);
+
+    ctx.restore();
+  }
 }
