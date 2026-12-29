@@ -110,13 +110,67 @@ export class GameEngine {
     this.updateReadouts();
   }
 
-  moveSelectedTo(x, y) {
-    if (this.state.status !== "playing") return;
-    const prism = this.getSelectedPrism();
-    if (!prism) return;
+  canPlacePrism(prism, x, y) {
     const pad = prism.radius + 16;
-    prism.x = Math.max(pad, Math.min(this.canvas.width - pad, x));
-    prism.y = Math.max(pad, Math.min(this.canvas.height - pad, y));
+    if (
+      x < pad ||
+      x > this.canvas.width - pad ||
+      y < pad ||
+      y > this.canvas.height - pad
+    ) {
+      return false;
+    }
+
+    const minGap = 12;
+    const { beacon, prisms, manometers, tanks = [] } = this.state.level;
+
+    // Prevent overlapping the beacon
+    if (Math.hypot(x - beacon.x, y - beacon.y) < prism.radius + 26 + minGap) {
+      return false;
+    }
+
+    // Prevent overlapping other prisms
+    for (const other of prisms) {
+      if (other.id === prism.id) continue;
+      if (Math.hypot(x - other.x, y - other.y) < prism.radius + other.radius + minGap) {
+        return false;
+      }
+    }
+
+    // Prevent overlapping manometer receivers
+    for (const m of manometers) {
+      if (Math.hypot(x - m.x, y - m.y) < prism.radius + m.receiverRadius + minGap) {
+        return false;
+      }
+    }
+
+    // Prevent overlapping lighthouse supply tanks
+    for (const t of tanks) {
+      const nearestX = Math.max(t.x - t.w / 2, Math.min(x, t.x + t.w / 2));
+      const nearestY = Math.max(t.y - t.h / 2, Math.min(y, t.y + t.h / 2));
+      if (Math.hypot(x - nearestX, y - nearestY) < prism.radius + minGap) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  moveSelectedTo(x, y) {
+    if (this.state.status !== "playing") return false;
+    const prism = this.getSelectedPrism();
+    if (!prism) return false;
+
+    const pad = prism.radius + 16;
+    const clampedX = Math.max(pad, Math.min(this.canvas.width - pad, x));
+    const clampedY = Math.max(pad, Math.min(this.canvas.height - pad, y));
+
+    if (this.canPlacePrism(prism, clampedX, clampedY)) {
+      prism.x = clampedX;
+      prism.y = clampedY;
+      return true;
+    }
+    return false;
   }
 
   moveSelectedBy(dx, dy) {
