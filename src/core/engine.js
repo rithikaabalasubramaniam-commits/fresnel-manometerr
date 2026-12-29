@@ -276,7 +276,7 @@ export class GameEngine {
   }
 
   syncUI() {
-    this.ui.chamberLabel.textContent = this.state.level.name;
+    this.ui.chamberLabel.textContent = `L${this.levelIndex + 1}/${LEVELS.length} · ${this.state.level.name}`;
     this.ui.nextBtn.hidden = this.state.status !== "won";
 
     this.ui.startOverlay.hidden = this.state.status !== "menu";
@@ -299,13 +299,16 @@ export class GameEngine {
         }
       }
     } else if (this.state.status === "burst") {
-      this.ui.statusLabel.textContent = "Valve Burst";
+      this.ui.statusLabel.textContent = "Valve Burst — Retry";
       this.ui.statusLabel.classList.add("danger");
     } else if (this.state.status === "menu") {
       this.ui.statusLabel.textContent = "Ready";
     } else if (this.state.pressureWarning) {
       this.ui.statusLabel.textContent = "⚠ Unstable Pressure";
       this.ui.statusLabel.classList.add("danger");
+    } else if (this.state.beaconState === "STABLE") {
+      this.ui.statusLabel.textContent = "Balanced — Hold!";
+      this.ui.statusLabel.classList.add("ok");
     } else {
       this.ui.statusLabel.textContent = "Align Beam";
     }
