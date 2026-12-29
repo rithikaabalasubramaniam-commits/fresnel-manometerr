@@ -15,6 +15,7 @@ export class GameEngine {
       beamSegments: [],
       polarityLinks: [],
       bridgeProgress: new Map(),
+      beaconState: "STANDBY",
       status: "menu",
     };
     this.lastTime = 0;
@@ -74,15 +75,30 @@ export class GameEngine {
     const { allLocked, anyDanger, anyBurst } = updateManometers(level.manometers, absorbedById, dt);
     updateLinkedTanks(level.tanks, level.manometers, dt);
     this.state.pressureWarning = anyDanger;
+    this.state.beaconState = this.getBeaconState();
     if (anyBurst) {
       this.state.status = "burst";
+      this.state.beaconState = "OFFLINE";
       this.syncUI();
     } else if (allLocked) {
       this.state.status = "won";
+      this.state.beaconState = "IGNITED";
       this.syncUI();
     } else {
       this.syncUI();
     }
+  }
+
+  getBeaconState() {
+    if (this.state.status === "won") return "IGNITED";
+    if (this.state.status === "burst") return "OFFLINE";
+    if (this.state.pressureWarning) return "WARNING";
+    const { manometers, prisms } = this.state.level;
+    if (manometers.length > 0 && manometers.every((m) => m.balanced)) return "STABLE";
+    const anyLit = prisms.some((p) => p.state === "lit");
+    const anyBridge = (this.state.polarityLinks ?? []).length > 0;
+    if (anyLit || anyBridge) return "CHARGING";
+    return "STANDBY";
   }
 
   updateReadouts() {

@@ -12,7 +12,7 @@ export function renderScene(ctx, state, width, height) {
   drawTanks(ctx, state.level.tanks ?? []);
   drawPolarityLinks(ctx, state.polarityLinks ?? []);
   drawBeams(ctx, state.beamSegments);
-  drawBeacon(ctx, state.level.beacon);
+  drawBeacon(ctx, state.level.beacon, state.beaconState ?? "STANDBY");
 
   for (const prism of state.level.prisms) {
     drawPrism(ctx, prism, prism.id === state.selectedPrismId);
@@ -150,25 +150,81 @@ function drawBeams(ctx, segments) {
   }
 }
 
-function drawBeacon(ctx, beacon) {
+function drawBeacon(ctx, beacon, beaconState = "STANDBY") {
+  const stateColors = {
+    IGNITED: "#5be49b",
+    STABLE: "#5be49b",
+    CHARGING: "#ffbe55",
+    WARNING: "#ff6b6b",
+    OFFLINE: "#ff6b6b",
+    STANDBY: "#8ea6b8",
+  };
+  const accent = stateColors[beaconState] ?? beacon.color;
+
   ctx.save();
   ctx.translate(beacon.x, beacon.y);
-  ctx.rotate(beacon.angle);
 
+  // Volumetric lighthouse lens sweep cone when active
+  if (beaconState === "IGNITED" || beaconState === "STABLE" || beaconState === "CHARGING") {
+    ctx.save();
+    ctx.rotate(beacon.angle);
+    const cone = ctx.createLinearGradient(0, 0, 140, 0);
+    cone.addColorStop(0, beaconState === "IGNITED" ? "rgba(91, 228, 155, 0.34)" : "rgba(255, 190, 85, 0.22)");
+    cone.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(14, -10);
+    ctx.lineTo(140, -52);
+    ctx.lineTo(140, 52);
+    ctx.lineTo(14, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Stepped Fresnel lens outer rings
   ctx.fillStyle = "#172a3a";
   ctx.strokeStyle = "#e0b462";
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(0, 0, 26, 0, Math.PI * 2);
+  ctx.arc(0, 0, 30, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = beacon.color;
-  ctx.shadowColor = beacon.color;
-  ctx.shadowBlur = 18;
+  ctx.strokeStyle = accent;
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(10, 0, 9, 0, Math.PI * 2);
+  ctx.arc(0, 0, 22, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // Inner lantern core
+  ctx.rotate(beacon.angle);
+  ctx.fillStyle = beaconState === "OFFLINE" ? "#3b2428" : accent;
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = beaconState === "IGNITED" ? 28 : 16;
+  ctx.beginPath();
+  ctx.arc(8, 0, 9, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
+
+  // Operating state badge below the beacon
+  ctx.save();
+  ctx.translate(beacon.x, beacon.y + 42);
+  ctx.fillStyle = "rgba(8, 22, 33, 0.9)";
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-38, -9, 76, 18, 9);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = accent;
+  ctx.font = "700 9px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(beaconState, 0, 0);
   ctx.restore();
 }
 
