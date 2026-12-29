@@ -9,6 +9,7 @@ export class GameEngine {
     this.ctx = canvas.getContext("2d");
     this.ui = ui;
     this.levelIndex = 0;
+    this.unlockedLevel = this.loadUnlockedLevel();
     this.state = {
       level: cloneLevel(LEVELS[0]),
       selectedPrismId: LEVELS[0].prisms[0]?.id ?? null,
@@ -105,6 +106,7 @@ export class GameEngine {
     } else if (allLocked && allBalanced && this.state.equalized) {
       this.state.status = "won";
       this.state.beaconState = "IGNITED";
+      this.unlockNextLevel();
       this.syncUI();
     } else {
       this.syncUI();
@@ -287,9 +289,29 @@ export class GameEngine {
   }
 
   selectLevel(index) {
-    if (index < 0 || index >= LEVELS.length) return;
+    if (index < 0 || index >= LEVELS.length || index > this.unlockedLevel) return;
     this.levelIndex = index;
     this.resetLevel();
+  }
+
+  loadUnlockedLevel() {
+    try {
+      const saved = Number(localStorage.getItem("fresnel_unlocked_level"));
+      return Number.isFinite(saved) ? Math.max(0, Math.min(LEVELS.length - 1, saved)) : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  unlockNextLevel() {
+    if (this.levelIndex < LEVELS.length - 1 && this.levelIndex + 1 > this.unlockedLevel) {
+      this.unlockedLevel = this.levelIndex + 1;
+      try {
+        localStorage.setItem("fresnel_unlocked_level", String(this.unlockedLevel));
+      } catch {
+        // ignore storage errors
+      }
+    }
   }
 
   syncUI() {
@@ -297,8 +319,12 @@ export class GameEngine {
     if (uiKey === this._lastUiKey) return;
     this._lastUiKey = uiKey;
 
+    const isFinalLevel = this.levelIndex === LEVELS.length - 1;
     this.ui.chamberLabel.textContent = `L${this.levelIndex + 1}/${LEVELS.length} · ${this.state.level.name}`;
-    this.ui.nextBtn.hidden = this.state.status !== "won";
+    this.ui.nextBtn.hidden = this.state.status !== "won" || isFinalLevel;
+    if (this.ui.overlayNextBtn) {
+      this.ui.overlayNextBtn.hidden = isFinalLevel;
+    }
 
     this.ui.startOverlay.hidden = this.state.status !== "menu";
     this.ui.winOverlay.hidden = this.state.status !== "won";
@@ -306,17 +332,21 @@ export class GameEngine {
 
     this.ui.statusLabel.classList.remove("ok", "danger");
     if (this.state.status === "won") {
-      this.ui.statusLabel.textContent = "Beacon Ignited!";
+      this.ui.statusLabel.textContent = isFinalLevel ? "Master Beacon Ignited!" : "Beacon Ignited!";
       this.ui.statusLabel.classList.add("ok");
       if (this.ui.winTitle && this.ui.winMessage) {
-        if (this.levelIndex === 0) {
+        if (isFinalLevel) {
+          this.ui.winTitle.textContent = "Master Beacon Ignited!";
+          this.ui.winMessage.textContent =
+            "Congratulations! You mastered pressure equalization, opposite-polarity bridges, linked tanks, and sea fog refraction across all 5 chambers.";
+        } else if (this.levelIndex === 0) {
           this.ui.winTitle.textContent = "Level 1 Complete!";
           this.ui.winMessage.textContent =
-            "Both manometer nodes equalized inside the target pressure band. You are ready for sea fog chambers.";
+            "Both manometer nodes equalized inside the target pressure band. Chamber I is now unlocked.";
         } else {
           this.ui.winTitle.textContent = "Chamber Locked";
           this.ui.winMessage.textContent =
-            "The manometer stabilized inside the target pressure band.";
+            "The manometer stabilized inside the target pressure band. Next chamber unlocked!";
         }
       }
     } else if (this.state.status === "burst") {

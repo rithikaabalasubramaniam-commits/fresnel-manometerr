@@ -117,21 +117,28 @@ ui.overlayNextBtn.addEventListener("click", () => engine.nextLevel());
 function renderLevelGrid() {
   ui.levelGrid.innerHTML = "";
   LEVELS.forEach((level, index) => {
+    const unlocked = index <= engine.unlockedLevel;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "level-card";
-    btn.innerHTML = `<strong>L${index + 1}: ${level.name}</strong><span>${level.objective ?? ""}</span>`;
-    btn.addEventListener("click", () => {
-      ui.levelSelectOverlay.hidden = true;
-      engine.selectLevel(index);
-      canvas.focus();
-    });
+    btn.disabled = !unlocked;
+    btn.style.opacity = unlocked ? "1" : "0.45";
+    btn.style.cursor = unlocked ? "pointer" : "not-allowed";
+    btn.innerHTML = `<strong>L${index + 1}: ${level.name}${unlocked ? "" : " 🔒"}</strong><span>${unlocked ? level.objective ?? "" : "Complete previous chamber to unlock."}</span>`;
+    if (unlocked) {
+      btn.addEventListener("click", () => {
+        ui.levelSelectOverlay.hidden = true;
+        engine.selectLevel(index);
+        canvas.focus();
+      });
+    }
     ui.levelGrid.appendChild(btn);
   });
 }
 
 renderLevelGrid();
 ui.levelsBtn.addEventListener("click", () => {
+  renderLevelGrid();
   ui.levelSelectOverlay.hidden = false;
 });
 ui.closeLevelsBtn.addEventListener("click", () => {
