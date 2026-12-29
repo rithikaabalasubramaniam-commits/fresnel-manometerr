@@ -365,9 +365,24 @@ function drawManometer(ctx, m) {
   ctx.fillRect(leftX, barY, barW * m.lockProgress, 5);
 
   const pct = Math.round((m.pressure / m.criticalMax) * 100);
-  ctx.fillStyle = "#ecf4f8";
+  ctx.fillStyle = m.state === "warning" || m.state === "burst" ? "#ff6b6b" : "#ecf4f8";
   ctx.font = "600 11px system-ui, sans-serif";
   ctx.fillText(`ΔP ${pct}%`, bendCenterX, barY + 15);
+
+  if (m.state === "warning" || m.reliefActive) {
+    ctx.fillStyle = "rgba(255, 107, 107, 0.22)";
+    ctx.beginPath();
+    ctx.arc(0, 0, m.receiverRadius + 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ff6b6b";
+    ctx.font = "700 10px system-ui, sans-serif";
+    ctx.fillText(
+      m.state === "warning" ? "⚠ UNSTABLE" : "RELIEF VALVE",
+      bendCenterX,
+      topY - 12
+    );
+  }
 
   ctx.restore();
 }

@@ -71,13 +71,16 @@ export class GameEngine {
 
     if (this.state.status !== "playing") return;
 
-    const { allLocked, anyBurst } = updateManometers(level.manometers, absorbedById, dt);
+    const { allLocked, anyDanger, anyBurst } = updateManometers(level.manometers, absorbedById, dt);
     updateLinkedTanks(level.tanks, level.manometers, dt);
+    this.state.pressureWarning = anyDanger;
     if (anyBurst) {
       this.state.status = "burst";
       this.syncUI();
     } else if (allLocked) {
       this.state.status = "won";
+      this.syncUI();
+    } else {
       this.syncUI();
     }
   }
@@ -247,6 +250,9 @@ export class GameEngine {
       this.ui.statusLabel.classList.add("danger");
     } else if (this.state.status === "menu") {
       this.ui.statusLabel.textContent = "Ready";
+    } else if (this.state.pressureWarning) {
+      this.ui.statusLabel.textContent = "⚠ Unstable Pressure";
+      this.ui.statusLabel.classList.add("danger");
     } else {
       this.ui.statusLabel.textContent = "Align Beam";
     }

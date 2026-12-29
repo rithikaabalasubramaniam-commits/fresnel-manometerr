@@ -29,11 +29,19 @@ export function equalizePressure(manometers, dt, rate = 0.6) {
 export function updateManometers(manometers, absorbedById, dt) {
   let allLocked = manometers.length > 0;
   let allBalanced = manometers.length > 0;
+  let anyDanger = false;
   let anyBurst = false;
 
   for (const m of manometers) {
     const intensity = absorbedById.get(m.id) ?? 0;
-    const dP = m.kIn * intensity - m.kLeak * m.pressure;
+    let dP = m.kIn * intensity - m.kLeak * m.pressure;
+
+    // Automatic safety relief valve bleeds excess pressure above targetMax
+    // to help prevent sudden pressure blowouts while unstable.
+    if (m.pressure > m.targetMax) {
+      dP -= (m.pressure - m.targetMax) * 0.55;
+    }
+
     m.pressure = Math.max(0, m.pressure + dP * dt);
     m.lit = intensity > 0.01;
   }
@@ -56,12 +64,16 @@ export function updateManometers(manometers, absorbedById, dt) {
     m.rightLevel = currentRight + (targetRight - currentRight) * lerp;
 
     const targetMid = (m.targetMin + m.targetMax) / 2;
+    const warningThreshold = m.targetMax + (m.criticalMax - m.targetMax) * 0.35;
     m.balanceError = m.pressure - targetMid;
+    m.reliefActive = m.pressure > m.targetMax && m.pressure < m.criticalMax;
 
     if (m.pressure >= m.criticalMax) {
       m.state = "burst";
       m.balanced = false;
+      m.danger = true;
       m.lockProgress = 0;
+      anyDanger = true;
       anyBurst = true;
       allBalanced = false;
       allLocked = false;
@@ -70,8 +82,14 @@ export function updateManometers(manometers, absorbedById, dt) {
 
     const balanced = isPressureBalanced(m);
     m.balanced = balanced;
+    m.danger = m.pressure >= warningThreshold;
 
-    if (balanced) {
+    if (m.danger) {
+      m.state = "warning";
+      m.lockProgress = Math.max(0, m.lockProgress - (dt / m.holdTime) * 1.1);
+      anyDanger = true;
+      allBalanced = false;
+    } else if (balanced) {
       m.state = "balanced";
       m.lockProgress = Math.min(1, m.lockProgress + dt / m.holdTime);
     } else {
@@ -85,7 +103,7 @@ export function updateManometers(manometers, absorbedById, dt) {
     }
   }
 
-  return { allBalanced, allLocked, anyBurst };
+  return { allBalanced, allLocked, anyDanger, anyBurst };
 }
 
 /**
