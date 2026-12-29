@@ -77,25 +77,70 @@ export class GameEngine {
 
   rotateSelected(deltaRad) {
     if (this.state.status !== "playing") return;
-    const prism = this.state.level.prisms.find((p) => p.id === this.state.selectedPrismId);
+    const prism = this.getSelectedPrism();
     if (prism) {
       prism.angle += deltaRad;
     }
   }
 
-  selectOrAimAt(x, y) {
-    if (this.state.status !== "playing") return;
+  getSelectedPrism() {
+    return this.state.level.prisms.find((p) => p.id === this.state.selectedPrismId) ?? null;
+  }
+
+  cycleSelectedPrism() {
+    const prisms = this.state.level.prisms;
+    if (prisms.length === 0) return;
+    const idx = prisms.findIndex((p) => p.id === this.state.selectedPrismId);
+    this.state.selectedPrismId = prisms[(idx + 1) % prisms.length].id;
+    this.updateReadouts();
+  }
+
+  findPrismAt(x, y) {
     for (const prism of this.state.level.prisms) {
       const dist = Math.hypot(x - prism.x, y - prism.y);
       if (dist <= prism.radius + 14) {
-        this.state.selectedPrismId = prism.id;
-        return;
+        return prism;
       }
     }
-    const prism = this.state.level.prisms.find((p) => p.id === this.state.selectedPrismId);
+    return null;
+  }
+
+  selectPrism(id) {
+    this.state.selectedPrismId = id;
+    this.updateReadouts();
+  }
+
+  moveSelectedTo(x, y) {
+    if (this.state.status !== "playing") return;
+    const prism = this.getSelectedPrism();
+    if (!prism) return;
+    const pad = prism.radius + 16;
+    prism.x = Math.max(pad, Math.min(this.canvas.width - pad, x));
+    prism.y = Math.max(pad, Math.min(this.canvas.height - pad, y));
+  }
+
+  moveSelectedBy(dx, dy) {
+    const prism = this.getSelectedPrism();
+    if (!prism) return;
+    this.moveSelectedTo(prism.x + dx, prism.y + dy);
+  }
+
+  aimSelectedAt(x, y) {
+    if (this.state.status !== "playing") return;
+    const prism = this.getSelectedPrism();
     if (prism) {
       prism.angle = Math.atan2(y - prism.y, x - prism.x);
     }
+  }
+
+  selectOrAimAt(x, y) {
+    if (this.state.status !== "playing") return;
+    const hit = this.findPrismAt(x, y);
+    if (hit) {
+      this.selectPrism(hit.id);
+      return;
+    }
+    this.aimSelectedAt(x, y);
   }
 
   resetLevel() {

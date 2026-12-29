@@ -20,7 +20,9 @@ const ui = {
 const engine = new GameEngine(canvas, ui);
 engine.start();
 
-let dragging = false;
+let dragMode = null; // "move" | "aim" | null
+let dragOffsetX = 0;
+let dragOffsetY = 0;
 
 function toCanvasCoords(event) {
   const rect = canvas.getBoundingClientRect();
@@ -31,28 +33,66 @@ function toCanvasCoords(event) {
 }
 
 canvas.addEventListener("pointerdown", (event) => {
-  dragging = true;
   const { x, y } = toCanvasCoords(event);
-  engine.selectOrAimAt(x, y);
+  const hit = engine.findPrismAt(x, y);
+
+  if (hit && !event.shiftKey) {
+    engine.selectPrism(hit.id);
+    dragMode = "move";
+    dragOffsetX = hit.x - x;
+    dragOffsetY = hit.y - y;
+    canvas.setPointerCapture?.(event.pointerId);
+  } else {
+    dragMode = "aim";
+    engine.aimSelectedAt(x, y);
+  }
 });
 
 canvas.addEventListener("pointermove", (event) => {
-  if (!dragging) return;
+  if (!dragMode) return;
   const { x, y } = toCanvasCoords(event);
-  engine.selectOrAimAt(x, y);
+  if (dragMode === "move") {
+    engine.moveSelectedTo(x + dragOffsetX, y + dragOffsetY);
+  } else {
+    engine.aimSelectedAt(x, y);
+  }
 });
 
 window.addEventListener("pointerup", () => {
-  dragging = false;
+  dragMode = null;
 });
 
+canvas.addEventListener(
+  "wheel",
+  (event) => {
+    event.preventDefault();
+    const delta = event.deltaY > 0 ? 0.06 : -0.06;
+    engine.rotateSelected(delta);
+  },
+  { passive: false }
+);
+
 window.addEventListener("keydown", (event) => {
-  const step = 0.06;
-  if (event.key === "q" || event.key === "Q" || event.key === "ArrowLeft") {
-    engine.rotateSelected(-step);
-  } else if (event.key === "e" || event.key === "E" || event.key === "ArrowRight") {
-    engine.rotateSelected(step);
-  } else if (event.key === "r" || event.key === "R") {
+  const rotateStep = 0.06;
+  const moveStep = event.shiftKey ? 20 : 10;
+  const key = event.key.toLowerCase();
+
+  if (key === "q" || event.key === "ArrowLeft") {
+    engine.rotateSelected(-rotateStep);
+  } else if (key === "e" || event.key === "ArrowRight") {
+    engine.rotateSelected(rotateStep);
+  } else if (key === "w") {
+    engine.moveSelectedBy(0, -moveStep);
+  } else if (key === "s") {
+    engine.moveSelectedBy(0, moveStep);
+  } else if (key === "a") {
+    engine.moveSelectedBy(-moveStep, 0);
+  } else if (key === "d") {
+    engine.moveSelectedBy(moveStep, 0);
+  } else if (event.key === "Tab") {
+    event.preventDefault();
+    engine.cycleSelectedPrism();
+  } else if (key === "r") {
     engine.resetLevel();
   }
 });
