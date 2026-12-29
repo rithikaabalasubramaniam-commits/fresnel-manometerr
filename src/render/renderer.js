@@ -375,9 +375,18 @@ function drawManometer(ctx, m) {
 function drawPipes(ctx, level) {
   const tanks = level.tanks ?? [];
   const primaryManometer = level.manometers[0];
+  const pipeColor =
+    primaryManometer?.state === "burst"
+      ? "rgba(255, 107, 107, 0.72)"
+      : primaryManometer?.state === "balanced"
+        ? "rgba(91, 228, 155, 0.68)"
+        : primaryManometer?.lit
+          ? "rgba(255, 190, 85, 0.62)"
+          : "rgba(184, 146, 78, 0.38)";
+
   ctx.save();
-  ctx.strokeStyle = "rgba(184, 146, 78, 0.38)";
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = pipeColor;
+  ctx.lineWidth = primaryManometer?.lit ? 6 : 5;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
@@ -397,11 +406,17 @@ function drawTanks(ctx, tanks) {
   for (const tank of tanks) {
     const left = tank.x - tank.w / 2;
     const top = tank.y - tank.h / 2;
+    const borderColor =
+      tank.state === "burst"
+        ? "#ff6b6b"
+        : tank.state === "balanced"
+          ? "#5be49b"
+          : "rgba(224, 180, 98, 0.72)";
 
     ctx.save();
     // Brass tank body
     ctx.fillStyle = "rgba(9, 23, 35, 0.9)";
-    ctx.strokeStyle = "rgba(224, 180, 98, 0.72)";
+    ctx.strokeStyle = borderColor;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.roundRect(left, top, tank.w, tank.h, 10);
@@ -412,19 +427,22 @@ function drawTanks(ctx, tanks) {
     const pad = 6;
     const innerH = tank.h - pad * 2;
     const fillH = innerH * Math.max(0, Math.min(1, tank.fill));
-    ctx.fillStyle = tank.color;
-    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = tank.state === "burst" ? "#ff6b6b" : tank.color;
+    ctx.globalAlpha = 0.62;
     ctx.beginPath();
     ctx.roundRect(left + pad, top + pad + (innerH - fillH), tank.w - pad * 2, fillH, 5);
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    // Label
+    // Label & live pressure percentage
     ctx.fillStyle = "#ecf4f8";
     ctx.font = "700 11px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(tank.label, tank.x, tank.y);
+    ctx.fillText(tank.label, tank.x, tank.y - 7);
+    ctx.font = "600 10px system-ui, sans-serif";
+    ctx.fillStyle = "#dcebf3";
+    ctx.fillText(`${Math.round(tank.fill * 100)}%`, tank.x, tank.y + 9);
 
     ctx.restore();
   }

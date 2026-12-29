@@ -45,3 +45,25 @@ export function updateManometers(manometers, absorbedById, dt) {
 
   return { allLocked, anyBurst };
 }
+
+/**
+ * Updates linked pressure tanks so their fill levels and statuses
+ * dynamically track the primary manometer's pressure condition.
+ */
+export function updateLinkedTanks(tanks, manometers, dt) {
+  if (!tanks || tanks.length === 0 || !manometers || manometers.length === 0) return;
+
+  const primary = manometers[0];
+  const ratio = Math.max(0.05, Math.min(1, primary.pressure / primary.criticalMax));
+
+  for (const tank of tanks) {
+    const targetFill =
+      tank.label === "OIL"
+        ? Math.max(0.15, 0.85 - ratio * 0.45) // fuel drains as pressure rises
+        : ratio; // AIR / RES tanks fill with manometer pressure
+
+    const rate = 2.4 * dt;
+    tank.fill += (targetFill - tank.fill) * Math.min(1, rate);
+    tank.state = primary.state;
+  }
+}

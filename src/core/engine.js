@@ -1,5 +1,5 @@
 import { findPolarityMatches, traceBeaconBeam } from "./optics.js";
-import { updateManometers } from "./manometer.js";
+import { updateLinkedTanks, updateManometers } from "./manometer.js";
 import { cloneLevel, LEVELS } from "../levels/levels.js";
 import { renderScene } from "../render/renderer.js";
 
@@ -72,6 +72,7 @@ export class GameEngine {
     if (this.state.status !== "playing") return;
 
     const { allLocked, anyBurst } = updateManometers(level.manometers, absorbedById, dt);
+    updateLinkedTanks(level.tanks, level.manometers, dt);
     if (anyBurst) {
       this.state.status = "burst";
       this.syncUI();
