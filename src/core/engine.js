@@ -20,6 +20,9 @@ export class GameEngine {
     };
     this.lastTime = 0;
     this.rafId = null;
+    this._lastPressureText = "";
+    this._lastPrismText = "";
+    this._lastUiKey = "";
   }
 
   start() {
@@ -131,10 +134,18 @@ export class GameEngine {
     if (primary && this.ui.pressureReadout) {
       const pct = Math.round((primary.pressure / primary.criticalMax) * 100);
       const bridges = this.state.stableBridgeCount ?? 0;
-      this.ui.pressureReadout.textContent = bridges > 0 ? `P: ${pct}% · B:${bridges}` : `P: ${pct}%`;
+      const text = bridges > 0 ? `P: ${pct}% · B:${bridges}` : `P: ${pct}%`;
+      if (text !== this._lastPressureText) {
+        this._lastPressureText = text;
+        this.ui.pressureReadout.textContent = text;
+      }
     }
     if (this.ui.prismReadout) {
-      this.ui.prismReadout.textContent = `Prism: ${this.state.selectedPrismId ?? "none"}`;
+      const text = `Prism: ${this.state.selectedPrismId ?? "none"}`;
+      if (text !== this._lastPrismText) {
+        this._lastPrismText = text;
+        this.ui.prismReadout.textContent = text;
+      }
     }
   }
 
@@ -276,6 +287,10 @@ export class GameEngine {
   }
 
   syncUI() {
+    const uiKey = `${this.levelIndex}|${this.state.status}|${this.state.pressureWarning}|${this.state.beaconState}`;
+    if (uiKey === this._lastUiKey) return;
+    this._lastUiKey = uiKey;
+
     this.ui.chamberLabel.textContent = `L${this.levelIndex + 1}/${LEVELS.length} · ${this.state.level.name}`;
     this.ui.nextBtn.hidden = this.state.status !== "won";
 
