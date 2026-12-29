@@ -272,6 +272,48 @@ canvas {
   gap: 10px;
 }
 
+.level-select-card {
+  max-width: 680px;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 14px 0 18px;
+  text-align: left;
+}
+
+.level-card {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(224, 180, 98, 0.35);
+  background: rgba(6, 17, 26, 0.65);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.level-card:hover {
+  border-color: var(--amber);
+  background: rgba(224, 180, 98, 0.14);
+  transform: translateY(-1px);
+}
+
+.level-card strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--brass);
+  margin-bottom: 4px;
+}
+
+.level-card span {
+  display: block;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
 .ok-text {
   color: var(--ok) !important;
 }

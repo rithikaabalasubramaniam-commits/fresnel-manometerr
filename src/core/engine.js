@@ -286,6 +286,12 @@ export class GameEngine {
     this.resetLevel();
   }
 
+  selectLevel(index) {
+    if (index < 0 || index >= LEVELS.length) return;
+    this.levelIndex = index;
+    this.resetLevel();
+  }
+
   syncUI() {
     const uiKey = `${this.levelIndex}|${this.state.status}|${this.state.pressureWarning}|${this.state.beaconState}`;
     if (uiKey === this._lastUiKey) return;

@@ -1,4 +1,5 @@
 import { GameEngine } from "./core/engine.js";
+import { LEVELS } from "./levels/levels.js";
 
 const canvas = document.getElementById("game-canvas");
 const ui = {
@@ -17,6 +18,10 @@ const ui = {
   replayBtn: document.getElementById("replay-btn"),
   overlayNextBtn: document.getElementById("overlay-next-btn"),
   retryBtn: document.getElementById("retry-btn"),
+  levelsBtn: document.getElementById("levels-btn"),
+  levelSelectOverlay: document.getElementById("level-select-overlay"),
+  levelGrid: document.getElementById("level-grid"),
+  closeLevelsBtn: document.getElementById("close-levels-btn"),
 };
 
 const engine = new GameEngine(canvas, ui);
@@ -108,3 +113,27 @@ ui.replayBtn.addEventListener("click", () => engine.resetLevel());
 ui.retryBtn.addEventListener("click", () => engine.resetLevel());
 ui.nextBtn.addEventListener("click", () => engine.nextLevel());
 ui.overlayNextBtn.addEventListener("click", () => engine.nextLevel());
+
+function renderLevelGrid() {
+  ui.levelGrid.innerHTML = "";
+  LEVELS.forEach((level, index) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "level-card";
+    btn.innerHTML = `<strong>L${index + 1}: ${level.name}</strong><span>${level.objective ?? ""}</span>`;
+    btn.addEventListener("click", () => {
+      ui.levelSelectOverlay.hidden = true;
+      engine.selectLevel(index);
+      canvas.focus();
+    });
+    ui.levelGrid.appendChild(btn);
+  });
+}
+
+renderLevelGrid();
+ui.levelsBtn.addEventListener("click", () => {
+  ui.levelSelectOverlay.hidden = false;
+});
+ui.closeLevelsBtn.addEventListener("click", () => {
+  ui.levelSelectOverlay.hidden = true;
+});

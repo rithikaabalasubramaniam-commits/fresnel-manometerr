@@ -24,6 +24,7 @@
       </div>
 
       <div class="hud-actions">
+        <button id="levels-btn" class="btn" type="button">Levels</button>
         <button id="reset-btn" class="btn" type="button">Reset (R)</button>
         <button id="next-btn" class="btn primary" type="button" hidden>Next Chamber</button>
       </div>
@@ -76,6 +77,16 @@
           <h2 id="burst-title" class="danger-text">Valve Burst</h2>
           <p>Pressure exceeded the critical limit. Realign the prism and try again.</p>
           <button id="retry-btn" class="btn primary" type="button">Retry Chamber</button>
+        </div>
+      </section>
+
+      <!-- Level Selection Overlay -->
+      <section id="level-select-overlay" class="overlay" hidden aria-labelledby="level-select-title">
+        <div class="overlay-card level-select-card">
+          <p class="eyebrow">Select Chamber</p>
+          <h2 id="level-select-title">Lighthouse Chambers</h2>
+          <div id="level-grid" class="level-grid"></div>
+          <button id="close-levels-btn" class="btn" type="button">Close</button>
         </div>
       </section>
     </main>
