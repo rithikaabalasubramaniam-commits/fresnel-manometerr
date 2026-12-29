@@ -10,6 +10,8 @@ const ui = {
   nextBtn: document.getElementById("next-btn"),
   startOverlay: document.getElementById("start-overlay"),
   winOverlay: document.getElementById("win-overlay"),
+  winTitle: document.getElementById("win-title"),
+  winMessage: document.getElementById("win-message"),
   burstOverlay: document.getElementById("burst-overlay"),
   startBtn: document.getElementById("start-btn"),
   replayBtn: document.getElementById("replay-btn"),

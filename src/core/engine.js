@@ -72,21 +72,28 @@ export class GameEngine {
 
     if (this.state.status !== "playing") return;
 
-    const { allLocked, anyDanger, anyBurst } = updateManometers(level.manometers, absorbedById, dt);
+    const { allBalanced, allLocked, anyDanger, anyBurst } = updateManometers(level.manometers, absorbedById, dt);
     updateLinkedTanks(level.tanks, level.manometers, dt);
     this.state.pressureWarning = anyDanger;
+    this.state.equalized = this.isPressureEqualized(level.manometers);
     this.state.beaconState = this.getBeaconState();
     if (anyBurst) {
       this.state.status = "burst";
       this.state.beaconState = "OFFLINE";
       this.syncUI();
-    } else if (allLocked) {
+    } else if (allLocked && allBalanced && this.state.equalized) {
       this.state.status = "won";
       this.state.beaconState = "IGNITED";
       this.syncUI();
     } else {
       this.syncUI();
     }
+  }
+
+  isPressureEqualized(manometers, tolerance = 0.12) {
+    if (!manometers || manometers.length < 2) return true;
+    const pressures = manometers.map((m) => m.pressure);
+    return Math.max(...pressures) - Math.min(...pressures) <= tolerance;
   }
 
   getBeaconState() {
@@ -261,6 +268,17 @@ export class GameEngine {
     if (this.state.status === "won") {
       this.ui.statusLabel.textContent = "Beacon Ignited!";
       this.ui.statusLabel.classList.add("ok");
+      if (this.ui.winTitle && this.ui.winMessage) {
+        if (this.levelIndex === 0) {
+          this.ui.winTitle.textContent = "Level 1 Complete!";
+          this.ui.winMessage.textContent =
+            "Both manometer nodes equalized inside the target pressure band. You are ready for sea fog chambers.";
+        } else {
+          this.ui.winTitle.textContent = "Chamber Locked";
+          this.ui.winMessage.textContent =
+            "The manometer stabilized inside the target pressure band.";
+        }
+      }
     } else if (this.state.status === "burst") {
       this.ui.statusLabel.textContent = "Valve Burst";
       this.ui.statusLabel.classList.add("danger");
