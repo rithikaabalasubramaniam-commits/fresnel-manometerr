@@ -1,0 +1,268 @@
+const STARS = [
+  [80, 48, 1.3], [160, 92, 1.0], [250, 42, 1.5], [340, 110, 0.9],
+  [460, 56, 1.2], [590, 84, 1.1], [700, 38, 1.4], [820, 74, 1.0],
+  [900, 120, 1.2], [120, 145, 0.8], [640, 132, 0.9], [770, 148, 1.0],
+];
+
+export function renderScene(ctx, state, width, height) {
+  ctx.clearRect(0, 0, width, height);
+  drawCoastalBackground(ctx, width, height);
+  drawGrid(ctx, width, height);
+  drawBeams(ctx, state.beamSegments);
+  drawBeacon(ctx, state.level.beacon);
+
+  for (const prism of state.level.prisms) {
+    drawPrism(ctx, prism, prism.id === state.selectedPrismId);
+  }
+
+  for (const m of state.level.manometers) {
+    drawManometer(ctx, m);
+  }
+}
+
+function drawCoastalBackground(ctx, width, height) {
+  const horizonY = height * 0.64;
+
+  // Twilight coastal sky
+  const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+  sky.addColorStop(0, "#05101b");
+  sky.addColorStop(0.55, "#0d263b");
+  sky.addColorStop(1, "#18394f");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, horizonY);
+
+  // Subtle stars
+  ctx.fillStyle = "rgba(232, 244, 255, 0.55)";
+  for (const [x, y, r] of STARS) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Faint lighthouse horizon glow
+  const glow = ctx.createRadialGradient(135, horizonY - 96, 6, 135, horizonY - 96, 220);
+  glow.addColorStop(0, "rgba(255, 206, 117, 0.24)");
+  glow.addColorStop(1, "rgba(255, 206, 117, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Ocean surface
+  const sea = ctx.createLinearGradient(0, horizonY, 0, height);
+  sea.addColorStop(0, "#0d2c40");
+  sea.addColorStop(1, "#040d15");
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, horizonY, width, height - horizonY);
+
+  // Moonlit wave ripples
+  ctx.strokeStyle = "rgba(130, 198, 232, 0.14)";
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 6; i += 1) {
+    const wy = horizonY + 18 + i * 28;
+    const wx = 80 + i * 35;
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.lineTo(wx + 140 + (i % 2) * 50, wy);
+    ctx.stroke();
+  }
+
+  // Distant cliff & headland silhouette
+  ctx.fillStyle = "#081722";
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY + 16);
+  ctx.lineTo(0, horizonY - 38);
+  ctx.lineTo(95, horizonY - 46);
+  ctx.lineTo(175, horizonY - 32);
+  ctx.lineTo(245, horizonY + 16);
+  ctx.closePath();
+  ctx.fill();
+
+  // Lighthouse tower silhouette
+  ctx.fillStyle = "#0b1c29";
+  ctx.beginPath();
+  ctx.moveTo(120, horizonY - 42);
+  ctx.lineTo(127, horizonY - 102);
+  ctx.lineTo(143, horizonY - 102);
+  ctx.lineTo(150, horizonY - 42);
+  ctx.closePath();
+  ctx.fill();
+
+  // Lantern room & cap
+  ctx.fillStyle = "rgba(255, 204, 112, 0.72)";
+  ctx.fillRect(128, horizonY - 112, 14, 10);
+  ctx.fillStyle = "#08141e";
+  ctx.beginPath();
+  ctx.moveTo(125, horizonY - 112);
+  ctx.lineTo(135, horizonY - 122);
+  ctx.lineTo(145, horizonY - 112);
+  ctx.closePath();
+  ctx.fill();
+
+  // Distant rocky islet on the right
+  ctx.fillStyle = "#07141f";
+  ctx.beginPath();
+  ctx.moveTo(740, horizonY + 6);
+  ctx.quadraticCurveTo(835, horizonY - 34, 960, horizonY - 8);
+  ctx.lineTo(960, horizonY + 6);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawGrid(ctx, width, height) {
+  ctx.strokeStyle = "rgba(180, 215, 235, 0.06)";
+  ctx.lineWidth = 1;
+  const step = 40;
+  for (let x = step; x < width; x += step) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  for (let y = step; y < height; y += step) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+}
+
+function drawBeams(ctx, segments) {
+  for (const seg of segments) {
+    ctx.save();
+    ctx.strokeStyle = seg.color;
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = 10 + seg.intensity * 6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(seg.x1, seg.y1);
+    ctx.lineTo(seg.x2, seg.y2);
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.96;
+    ctx.lineWidth = 2.5 + seg.intensity * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(seg.x1, seg.y1);
+    ctx.lineTo(seg.x2, seg.y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawBeacon(ctx, beacon) {
+  ctx.save();
+  ctx.translate(beacon.x, beacon.y);
+  ctx.rotate(beacon.angle);
+
+  ctx.fillStyle = "#172a3a";
+  ctx.strokeStyle = "#e0b462";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = beacon.color;
+  ctx.shadowColor = beacon.color;
+  ctx.shadowBlur = 18;
+  ctx.beginPath();
+  ctx.arc(10, 0, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPrism(ctx, prism, isSelected) {
+  ctx.save();
+  ctx.translate(prism.x, prism.y);
+
+  // Brass gimbal ring
+  ctx.strokeStyle = isSelected ? "#ffbe55" : "#a37c3b";
+  ctx.lineWidth = isSelected ? 3 : 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, prism.radius + 7, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.rotate(prism.angle);
+
+  // Stepped Fresnel glass rings
+  ctx.fillStyle = "rgba(87, 226, 255, 0.16)";
+  ctx.strokeStyle = "rgba(195, 242, 255, 0.7)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, prism.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, prism.radius * 0.62, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Exit direction pointer
+  ctx.strokeStyle = "#ffbe55";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-6, 0);
+  ctx.lineTo(prism.radius + 14, 0);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffbe55";
+  ctx.beginPath();
+  ctx.moveTo(prism.radius + 20, 0);
+  ctx.lineTo(prism.radius + 10, -6);
+  ctx.lineTo(prism.radius + 10, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawManometer(ctx, m) {
+  ctx.save();
+  ctx.translate(m.x, m.y);
+  ctx.fillStyle = m.lit ? "rgba(91, 228, 155, 0.28)" : "rgba(255, 255, 255, 0.08)";
+  ctx.strokeStyle =
+    m.state === "burst" ? "#ff6b6b" : m.state === "balanced" ? "#5be49b" : "#e0b462";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, m.receiverRadius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#ecf4f8";
+  ctx.font = "600 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(m.label, 0, 0);
+
+  // Side pressure column tube
+  const tubeX = 40;
+  const tubeY = -58;
+  const tubeW = 18;
+  const tubeH = 116;
+  const maxScale = m.criticalMax;
+
+  ctx.fillStyle = "rgba(8, 22, 33, 0.9)";
+  ctx.strokeStyle = "rgba(224, 180, 98, 0.72)";
+  ctx.lineWidth = 2;
+  ctx.fillRect(tubeX, tubeY, tubeW, tubeH);
+  ctx.strokeRect(tubeX, tubeY, tubeW, tubeH);
+
+  // Target green band
+  const bandTop = tubeY + tubeH * (1 - m.targetMax / maxScale);
+  const bandBottom = tubeY + tubeH * (1 - m.targetMin / maxScale);
+  ctx.fillStyle = "rgba(91, 228, 155, 0.3)";
+  ctx.fillRect(tubeX + 1, bandTop, tubeW - 2, bandBottom - bandTop);
+
+  // Pressure fluid fill
+  const ratio = Math.min(1, m.pressure / maxScale);
+  const fillH = tubeH * ratio;
+  ctx.fillStyle =
+    m.state === "burst" ? "#ff6b6b" : m.state === "balanced" ? "#5be49b" : "#ffbe55";
+  ctx.fillRect(tubeX + 3, tubeY + tubeH - fillH, tubeW - 6, fillH);
+
+  // Lock progress bar
+  ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+  ctx.fillRect(tubeX, tubeY + tubeH + 8, tubeW, 5);
+  ctx.fillStyle = "#5be49b";
+  ctx.fillRect(tubeX, tubeY + tubeH + 8, tubeW * m.lockProgress, 5);
+
+  ctx.restore();
+}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Fresnel Manometer — an atmospheric optical-pressure puzzle game." />
+  <title>Fresnel Manometer</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div id="game-container" class="game-container">
+    <!-- Top HUD -->
+    <header class="hud" aria-label="Game status bar">
+      <div class="brand">
+        <span class="beacon-dot" aria-hidden="true"></span>
+        <h1>Fresnel Manometer</h1>
+      </div>
+
+      <div class="hud-metrics" role="status" aria-live="polite">
+        <span id="chamber-label" class="pill">Chamber I</span>
+        <span id="pressure-readout" class="pill metric">P: 0%</span>
+        <span id="prism-readout" class="pill metric">Prism: p1</span>
+        <span id="status-label" class="pill status">Ready</span>
+      </div>
+
+      <div class="hud-actions">
+        <button id="reset-btn" class="btn" type="button">Reset (R)</button>
+        <button id="next-btn" class="btn primary" type="button" hidden>Next Chamber</button>
+      </div>
+    </header>
+
+    <!-- Main Game Screen -->
+    <main id="game-screen" class="game-screen">
+      <canvas
+        id="game-canvas"
+        width="960"
+        height="540"
+        tabindex="0"
+        aria-label="Fresnel Manometer optical chamber"
+      ></canvas>
+
+      <!-- Start Overlay -->
+      <section id="start-overlay" class="overlay" aria-labelledby="start-title">
+        <div class="overlay-card">
+          <h2 id="start-title">Fresnel Manometer</h2>
+          <p>
+            Rotate the brass-mounted Fresnel prisms to route the beacon beam into the
+            manometer receiver. Hold pressure inside the green band without bursting the valve.
+          </p>
+          <button id="start-btn" class="btn primary lg" type="button">Ignite Beacon</button>
+        </div>
+      </section>
+
+      <!-- Chamber Cleared Overlay -->
+      <section id="win-overlay" class="overlay" hidden aria-labelledby="win-title">
+        <div class="overlay-card">
+          <h2 id="win-title" class="ok-text">Chamber Locked</h2>
+          <p>The manometer stabilized inside the target pressure band.</p>
+          <div class="overlay-actions">
+            <button id="replay-btn" class="btn" type="button">Replay</button>
+            <button id="overlay-next-btn" class="btn primary" type="button">Next Chamber</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Valve Burst Overlay -->
+      <section id="burst-overlay" class="overlay" hidden aria-labelledby="burst-title">
+        <div class="overlay-card">
+          <h2 id="burst-title" class="danger-text">Valve Burst</h2>
+          <p>Pressure exceeded the critical limit. Realign the prism and try again.</p>
+          <button id="retry-btn" class="btn primary" type="button">Retry Chamber</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Controls Legend -->
+    <footer class="hint-bar">
+      <span>
+        Click a prism to select · Drag around it or use <kbd>Q</kbd>/<kbd>E</kbd>
+        (<kbd>←</kbd>/<kbd>→</kbd>) to rotate · <kbd>R</kbd> to reset
+      </span>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
