@@ -44,8 +44,23 @@ export class GameEngine {
 
   update(dt) {
     const { level } = this.state;
+    const baseBeacon = level.beacon;
+    let activeBeacon = baseBeacon;
+
+    // Active sea fog refraction bands modulate beam intensity and drift slightly
+    // in challenge chambers, requiring faster block repositioning.
+    if (level.fogEnabled && level.refractionChallenge && this.state.status === "playing") {
+      const t = performance.now() / 1000;
+      const wave = Math.sin(t * 1.45);
+      activeBeacon = {
+        ...baseBeacon,
+        intensity: Math.max(0.75, Math.min(1.28, baseBeacon.intensity + wave * 0.22)),
+        angle: baseBeacon.angle + Math.sin(t * 0.9) * 0.06,
+      };
+    }
+
     const { segments, absorbedById } = traceBeaconBeam(
-      level.beacon,
+      activeBeacon,
       level.prisms,
       level.manometers,
       this.canvas.width,

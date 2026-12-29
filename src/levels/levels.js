@@ -118,6 +118,7 @@ export const LEVELS = [
     id: 3,
     name: "Chamber III: Array",
     fogEnabled: true,
+    refractionChallenge: true,
     beacon: { x: 100, y: 270, angle: 0, intensity: 1.0, polarity: "positive", color: "#ffbe55" },
     tanks: [
       { id: "t1", label: "OIL", x: 95, y: 120, w: 66, h: 86, fill: 0.82, color: "#e0b462" },
